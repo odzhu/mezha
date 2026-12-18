@@ -2,8 +2,8 @@
 # Download the SecretSpec source matching the Go SDK, then stage its static ABI.
 set -euo pipefail
 
-version="v0.20.0"
-source_sha256="e6484041c0c920a80c489b1fda0caf29c9b6ad6a7f6b906384dad6d64d96ba95"
+version="v0.22.0"
+source_sha256="b81c1750106bb024a31647b00f577960deb367a4c60ffab29db673cea3ea01ee"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cache_dir="$root/.cache/secretspec/$version"
 source_dir="$cache_dir/source"
@@ -47,8 +47,8 @@ import sys
 
 path = Path(sys.argv[1])
 source = path.read_text()
-original = 'secretspec-core = { package = "secretspec", version = "0.20.0", path = "./secretspec" }'
-minimal = 'secretspec-core = { package = "secretspec", version = "0.20.0", path = "./secretspec", default-features = false, features = ["keyring"] }'
+original = 'secretspec-core = { package = "secretspec", version = "0.22.0", path = "./secretspec" }'
+minimal = 'secretspec-core = { package = "secretspec", version = "0.22.0", path = "./secretspec", default-features = false, features = ["keyring"] }'
 if original in source:
     path.write_text(source.replace(original, minimal, 1))
 elif minimal not in source:
