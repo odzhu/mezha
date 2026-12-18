@@ -22,10 +22,13 @@ func provisionMicrosandbox(
 	if _, err := msb.EnsureRuntime(ctx, msb.RuntimeConfig{}, msb.InstallOptions{}); err != nil {
 		return fmt.Errorf("install Microsandbox runtime: %w", err)
 	}
-	_, lookupErr := msb.GetSandbox(ctx, params.SandboxName)
+	existing, lookupErr := msb.GetSandbox(ctx, params.SandboxName)
 	sandboxExisted := lookupErr == nil
 	if lookupErr != nil && !msb.IsKind(lookupErr, msb.ErrSandboxNotFound) {
 		return fmt.Errorf("find Microsandbox %q: %w", params.SandboxName, lookupErr)
+	}
+	if existing != nil {
+		_ = existing.Close()
 	}
 	if params.Recreate && sandboxExisted {
 		if _, err := unregisterHerdrMachine(ctx, params.SandboxName); err != nil {
@@ -35,6 +38,7 @@ func provisionMicrosandbox(
 		if err != nil {
 			return fmt.Errorf("find Microsandbox %q: %w", params.SandboxName, err)
 		}
+		defer func() { _ = handle.Close() }()
 		if err := stopAndDestroySandbox(handle); err != nil {
 			return fmt.Errorf("recreate sandbox %q: %w", params.SandboxName, err)
 		}
@@ -62,7 +66,7 @@ func provisionMicrosandbox(
 	if err != nil {
 		return fmt.Errorf("start Microsandbox %q: %w", params.SandboxName, err)
 	}
-	defer func() { _ = sandbox.Detach(context.Background()) }()
+	defer detachMicrosandbox(sandbox)
 	fmt.Printf("Connected to Microsandbox: %s\n", params.SandboxName)
 
 	if err := ensurePersistentLinks(ctx, sandbox); err != nil {

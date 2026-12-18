@@ -94,15 +94,11 @@ func sandboxGitStatusMicrosandbox(
 	)
 	fmt.Printf("Ahead/behind sandbox: %d\t%d\n\n", ahead, behind)
 
-	handle, err := msb.GetSandbox(ctx, params.SandboxName)
-	if err != nil {
-		return fmt.Errorf("get Microsandbox %q: %w", params.SandboxName, err)
-	}
-	sandbox, err := handle.ConnectOrStart(ctx)
+	sandbox, err := msb.GetRunningSandbox(ctx, params.SandboxName)
 	if err != nil {
 		return fmt.Errorf("connect to Microsandbox %q: %w", params.SandboxName, err)
 	}
-	defer func() { _ = sandbox.Detach(context.Background()) }()
+	defer detachMicrosandbox(sandbox)
 	out, err := sandbox.Exec(
 		ctx,
 		"sh",

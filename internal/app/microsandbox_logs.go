@@ -19,6 +19,7 @@ func logsMicrosandbox(ctx context.Context, params LogsParams) error {
 	if err != nil {
 		return fmt.Errorf("get Microsandbox %q: %w", params.SandboxName, err)
 	}
+	defer func() { _ = handle.Close() }()
 	sources, err := microsandboxLogSources(params.Sources)
 	if err != nil {
 		return err

@@ -18,6 +18,7 @@ func destroyMicrosandbox(ctx context.Context, params DestroyParams) (bool, error
 	if err != nil {
 		return false, fmt.Errorf("find Microsandbox %q: %w", params.SandboxName, err)
 	}
+	defer func() { _ = handle.Close() }()
 	if !params.Force {
 		confirmed, err := confirmDestroy(params.SandboxName)
 		if err != nil {

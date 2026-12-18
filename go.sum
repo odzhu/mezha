@@ -113,8 +113,10 @@ github.com/stretchr/testify v1.2.2/go.mod h1:a8OnRcib4nhh0OaRAV+Yts87kKdq0PP7pXf
 github.com/stretchr/testify v1.4.0/go.mod h1:j7eGeouHqKxXV5pUuKE4zz7dFj8WfuZ+81PSLYec5m4=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/superradcompany/microsandbox/sdk/go v0.7.16 h1:ujf05lY5EF1pmq9A0eOGFfnWJ8Rh7hmkkQV2t0r9lQo=
-github.com/superradcompany/microsandbox/sdk/go v0.7.16/go.mod h1:p7Tm/p9zkO7sHO3N8A1fiTVeLB2w/fQoKdYlpN/5neA=
+github.com/superradcompany/microsandbox/sdk/go v0.8.5 h1:SFU/FSPnM3+xWxnxqGS+VRQSXrs7nJs7iYAeZEGf2jI=
+github.com/superradcompany/microsandbox/sdk/go v0.8.5/go.mod h1:w3bgh1eV0jHbg+5nxLYLpP1/iynlN7s2HWQPUgq7tXU=
+github.com/superradcompany/microsandbox/sdk/go/core v0.8.5 h1:kccqiDUGtiGTqLF7VB8J/dONokYEwd+eJRIuReoyQNQ=
+github.com/superradcompany/microsandbox/sdk/go/core v0.8.5/go.mod h1:UqeGW1GYxxMR/M2b+R+C54jkloA5/JiV6A8PPMUcuE4=
 github.com/urfave/cli/v3 v3.16.0 h1:aBdFTjfpSCKQOnaN1UcHrpru+3Eg28KQOsAO344CgFk=
 github.com/urfave/cli/v3 v3.16.0/go.mod h1:46u8vEChwARuHoD5yXzYNOFNgcle005IZDuzevnAdvo=
 github.com/xanzy/ssh-agent v0.3.3 h1:+/15pJfg/RsTxqYcX6fHqOXZwwMP+2VyYWJeWM2qQFM=

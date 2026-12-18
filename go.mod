@@ -8,7 +8,7 @@ require (
 	github.com/cachix/secretspec/secretspec-go v0.22.0
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/go-git/go-git/v5 v5.19.5
-	github.com/superradcompany/microsandbox/sdk/go v0.7.16
+	github.com/superradcompany/microsandbox/sdk/go v0.8.5
 	github.com/urfave/cli/v3 v3.16.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
@@ -47,6 +47,7 @@ require (
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/sergi/go-diff v1.4.5 // indirect
 	github.com/skeema/knownhosts v1.3.3 // indirect
+	github.com/superradcompany/microsandbox/sdk/go/core v0.8.5 // indirect
 	github.com/xanzy/ssh-agent v0.3.3 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	golang.org/x/net v0.65.0 // indirect

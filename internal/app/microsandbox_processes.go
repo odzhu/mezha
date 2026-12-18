@@ -14,7 +14,7 @@ func processesMicrosandbox(ctx context.Context, params ProcessesParams) error {
 	if _, err := msb.EnsureRuntime(ctx, msb.RuntimeConfig{}, msb.InstallOptions{}); err != nil {
 		return fmt.Errorf("install Microsandbox runtime: %w", err)
 	}
-	handle, err := msb.GetSandbox(ctx, params.SandboxName)
+	sandbox, err := msb.GetRunningSandbox(ctx, params.SandboxName)
 	if msb.IsKind(err, msb.ErrSandboxNotFound) {
 		return fmt.Errorf(
 			"microsandbox %q does not exist; create it with mezha sandbox create",
@@ -24,11 +24,7 @@ func processesMicrosandbox(ctx context.Context, params ProcessesParams) error {
 	if err != nil {
 		return fmt.Errorf("find Microsandbox %q: %w", params.SandboxName, err)
 	}
-	sandbox, err := handle.ConnectOrStart(ctx)
-	if err != nil {
-		return fmt.Errorf("connect to Microsandbox %q: %w", params.SandboxName, err)
-	}
-	defer func() { _ = sandbox.Detach(context.Background()) }()
+	defer detachMicrosandbox(sandbox)
 
 	if err := ensurePersistentLinks(ctx, sandbox); err != nil {
 		return err
