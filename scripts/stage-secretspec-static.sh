@@ -12,6 +12,7 @@ goos="$(go env GOOS)"
 goarch="$(go env GOARCH)"
 archive="$sdk_dir/lib/libsecretspec_${goos}_${goarch}.a"
 stage_marker="$sdk_dir/lib/.mezha-stage"
+bitcode_marker="$sdk_dir/lib/.mezha-bitcode-stripped"
 workfile="$root/.secretspec-static.work"
 stage_id="release-keyring-only"
 
@@ -57,8 +58,29 @@ PY
 
 if [[ ! -f "$archive" || ! -f "$stage_marker" || "$(<"$stage_marker")" != "$stage_id" ]]; then
   command -v cargo >/dev/null || { echo "cargo is required to build SecretSpec's static library" >&2; exit 1; }
+  rm -f "$bitcode_marker"
   SECRETSPEC_FFI_PROFILE=release bash "$sdk_dir/scripts/stage-staticlib.sh"
   printf '%s\n' "$stage_id" > "$stage_marker"
+fi
+
+# Go 1.27 rejects embedded LLVM bitcode in macOS static libraries.
+go_version="$(go env GOVERSION)"
+if [[ "$goos" == "darwin" && "$go_version" =~ ^go1\.([0-9]+) && ${BASH_REMATCH[1]} -ge 27 && ! -f "$bitcode_marker" ]]; then
+  if command -v llvm-objcopy >/dev/null; then
+    objcopy="$(command -v llvm-objcopy)"
+  elif command -v objcopy >/dev/null && objcopy --version 2>/dev/null | grep -qi llvm; then
+    objcopy="$(command -v objcopy)"
+  else
+    echo "llvm-objcopy is required to build with Go 1.27 or later on macOS" >&2
+    exit 1
+  fi
+  stripped="$(mktemp "$sdk_dir/lib/.mezha-stripped.XXXXXX")"
+  if ! "$objcopy" --remove-section='__LLVM,__bitcode' --remove-section='__LLVM,__cmdline' "$archive" "$stripped"; then
+    rm -f "$stripped"
+    exit 1
+  fi
+  mv "$stripped" "$archive"
+  touch "$bitcode_marker"
 fi
 
 # Ensure required native libraries are linked even when Cargo omits native-static-libs output.
@@ -74,7 +96,7 @@ goos = sys.argv[2]
 content = path.read_text()
 if goos == "darwin":
     content = content.replace(" -lSystem", "")
-    required = [f"-framework {name}" for name in ("SystemConfiguration", "CoreFoundation", "Security")]
+    required = [f"-framework {name}" for name in ("SystemConfiguration", "CoreFoundation", "Security", "IOKit")]
 else:
     required = ["-lm"]
 
