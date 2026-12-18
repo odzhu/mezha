@@ -28,6 +28,7 @@ func pullDevenvImage(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("pull image %q: %w", defaultDebianImage, err)
 	}
+	defer func() { _ = sandbox.Close() }()
 	if err := sandbox.Destroy(ctx, msb.WithDestroyForce()); err != nil {
 		return fmt.Errorf("remove image pull sandbox: %w", err)
 	}

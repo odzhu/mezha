@@ -34,7 +34,8 @@ SecretSpec is linked into the binary; no separate SecretSpec installation is nee
 
 Requirements: Linux with KVM or Apple Silicon macOS; Go (the version specified in
 [`go.mod`](go.mod)), a C compiler, Rust/Cargo, Python 3, Git, and Make.
-Builds also use `curl` and `tar` to download dependencies.
+Builds also use `curl` and `tar` to download dependencies. On macOS, builds
+with Go 1.27 or later also require `llvm-objcopy` from LLVM.
 
 ```sh
 git clone https://github.com/odzhu/mezha.git

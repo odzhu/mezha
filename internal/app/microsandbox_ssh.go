@@ -18,15 +18,21 @@ func microsandboxSSHProxy(ctx context.Context, name string) error {
 	if err := ensureMicrosandboxSSHAuthorizedKeys(ctx); err != nil {
 		return fmt.Errorf("ensure Microsandbox SSH authorized keys: %w", err)
 	}
-	handle, err := msb.GetSandbox(ctx, name)
+	sandbox, err := msb.GetSandbox(ctx, name)
 	if err != nil {
 		return fmt.Errorf("find Microsandbox %q: %w", name, err)
 	}
-	sandbox, err := handle.Connect(ctx)
+	defer detachMicrosandbox(sandbox)
+	status, err := sandbox.Status(ctx)
 	if err != nil {
+		return fmt.Errorf("read Microsandbox %q status: %w", name, err)
+	}
+	if status != msb.SandboxStatusRunning {
+		return fmt.Errorf("microsandbox %q is not running", name)
+	}
+	if err := sandbox.EnsureRunning(ctx); err != nil {
 		return fmt.Errorf("connect to Microsandbox %q: %w", name, err)
 	}
-	defer func() { _ = sandbox.Detach(context.Background()) }()
 	authKeysPath, err := microsandboxAuthorizedKeysPath()
 	if err != nil {
 		return fmt.Errorf("resolve Microsandbox SSH authorized keys path: %w", err)

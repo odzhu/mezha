@@ -383,8 +383,8 @@ func (s MicrosandboxSpec) sandboxOptions(
 				Nodev:    volume.NoDev,
 			},
 			msb.NamedVolumeOptions{
-				Mode:     volume.Mode,
-				Kind:     volume.Kind,
+				Mode:     msb.NamedVolumeMode(volume.Mode),
+				Kind:     msb.VolumeKind(volume.Kind),
 				SizeMiB:  volume.SizeMiB,
 				QuotaMiB: volume.QuotaMiB,
 			},
@@ -524,12 +524,12 @@ func (s MicrosandboxSpec) runtimeOptions() ([]msb.SandboxOption, error) {
 			envVar,
 			val,
 			msb.SecretEnvOptions{
-				Allow:              allow,
-				Passthrough:        passthrough,
-				Placeholder:        secret.Placeholder,
-				RequireTLSIdentity: requireTLS,
-				Substitution:       sub,
-				ViolationAction:    violationAction,
+				Allow:               allow,
+				AllowPlaceholderFor: passthrough,
+				Placeholder:         secret.Placeholder,
+				RequireTLSIdentity:  requireTLS,
+				Substitution:        sub,
+				ViolationAction:     violationAction,
 			},
 		))
 	}

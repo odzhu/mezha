@@ -8,7 +8,8 @@
 
 
   # https://devenv.sh/packages/
-  packages = [ pkgs.git pkgs.gitleaks pkgs.cargo pkgs.rustc ];
+  packages = [ pkgs.git pkgs.gitleaks pkgs.cargo pkgs.rustc ]
+    ++ lib.optionals pkgs.stdenv.isDarwin [ pkgs.llvmPackages.llvm ];
 
   # https://devenv.sh/languages/
   languages.go.enable = true;

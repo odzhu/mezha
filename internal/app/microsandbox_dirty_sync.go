@@ -35,15 +35,11 @@ func uploadDirtyRepoToMicrosandbox(
 		fmt.Println("No dirty files to upload.")
 		return nil
 	}
-	handle, err := msb.GetSandbox(ctx, sandboxName)
+	sandbox, err := msb.GetRunningSandbox(ctx, sandboxName)
 	if err != nil {
 		return err
 	}
-	sandbox, err := handle.ConnectOrStart(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = sandbox.Detach(context.Background()) }()
+	defer detachMicrosandbox(sandbox)
 	if err := ensurePersistentLinks(ctx, sandbox); err != nil {
 		return err
 	}
@@ -103,15 +99,11 @@ func downloadDirtyRepoFromMicrosandbox(
 	sandboxName, remoteRepoDir string,
 	rc RepoContext,
 ) error {
-	handle, err := msb.GetSandbox(ctx, sandboxName)
+	sandbox, err := msb.GetRunningSandbox(ctx, sandboxName)
 	if err != nil {
 		return err
 	}
-	sandbox, err := handle.ConnectOrStart(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = sandbox.Detach(context.Background()) }()
+	defer detachMicrosandbox(sandbox)
 	if err := ensurePersistentLinks(ctx, sandbox); err != nil {
 		return err
 	}

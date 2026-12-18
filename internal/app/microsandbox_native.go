@@ -34,6 +34,7 @@ func openMicrosandbox(
 	}
 	sandboxExists := false
 	if handle, err := msb.GetSandbox(ctx, params.SandboxName); err == nil {
+		defer func() { _ = handle.Close() }()
 		if recreate {
 			if err := stopAndDestroySandbox(handle); err != nil {
 				return nil, nil, nil, fmt.Errorf("recreate sandbox %q: %w", params.SandboxName, err)
@@ -56,10 +57,10 @@ func openMicrosandbox(
 		return nil, nil, nil, fmt.Errorf("start Microsandbox %q: %w", params.SandboxName, err)
 	}
 	if err := ensurePersistentLinks(ctx, sandbox); err != nil {
-		_ = sandbox.Detach(context.Background())
+		detachMicrosandbox(sandbox)
 		return nil, nil, nil, err
 	}
-	return sandbox, cfg.Microsandbox, func() { _ = sandbox.Detach(context.Background()) }, nil
+	return sandbox, cfg.Microsandbox, func() { detachMicrosandbox(sandbox) }, nil
 }
 
 // ensureStateVolume seeds the shared persistent volume by installing Nix and devenv into Debian.
@@ -91,12 +92,16 @@ func ensureStateVolume(
 	)
 	bootstrapName := sandboxName + "-state-seed"
 	if sandbox, err := msb.GetSandbox(ctx, bootstrapName); err == nil {
+		defer func() { _ = sandbox.Close() }()
 		if err := sandbox.Destroy(ctx, msb.WithDestroyForce()); err != nil {
 			return fmt.Errorf("remove state volume bootstrap sandbox: %w", err)
 		}
 	}
 	mount := msb.Mount.NamedWith(name, msb.MountOptions{}, msb.NamedVolumeOptions{
-		Mode: volume.Mode, Kind: volume.Kind, SizeMiB: volume.SizeMiB, QuotaMiB: volume.QuotaMiB,
+		Mode:     msb.NamedVolumeMode(volume.Mode),
+		Kind:     msb.VolumeKind(volume.Kind),
+		SizeMiB:  volume.SizeMiB,
+		QuotaMiB: volume.QuotaMiB,
 	})
 	runtimeOpts, err := spec.runtimeOptions()
 	if err != nil {
@@ -123,6 +128,7 @@ func ensureStateVolume(
 	if err != nil {
 		return fmt.Errorf("create state volume bootstrap sandbox: %w", err)
 	}
+	defer func() { _ = bootstrap.Close() }()
 
 	steps := []struct {
 		desc string
@@ -235,6 +241,7 @@ func stateVolumeReady(
 	}
 	probeName := name + "-probe"
 	if probe, err := msb.GetSandbox(ctx, probeName); err == nil {
+		defer func() { _ = probe.Close() }()
 		if err := probe.Destroy(ctx, msb.WithDestroyForce()); err != nil {
 			return false, fmt.Errorf("remove state volume probe: %w", err)
 		}
@@ -257,8 +264,8 @@ func stateVolumeReady(
 					Nodev:    volume.NoDev,
 				},
 				msb.NamedVolumeOptions{
-					Mode:     volume.Mode,
-					Kind:     volume.Kind,
+					Mode:     msb.NamedVolumeMode(volume.Mode),
+					Kind:     msb.VolumeKind(volume.Kind),
 					SizeMiB:  volume.SizeMiB,
 					QuotaMiB: volume.QuotaMiB,
 				},
@@ -268,6 +275,7 @@ func stateVolumeReady(
 	if err != nil {
 		return false, fmt.Errorf("create state volume probe: %w", err)
 	}
+	defer func() { _ = probe.Close() }()
 	defer func() { _ = stopAndDestroySandbox(probe) }()
 	output, err := probe.Exec(
 		ctx,
@@ -474,15 +482,17 @@ mkdir -p /home/devenv`},
 	return nil
 }
 
-// stopAndDestroySandbox gracefully stops a sandbox so the guest can unmount
-// and flush disk-backed volumes before the sandbox is force-destroyed as a
-// fallback. Force-destroying immediately after a write can drop recent
-// writes on disk-backed volumes.
 type stoppableSandbox interface {
 	Stop(ctx context.Context, opts ...msb.StopOption) error
 	Destroy(ctx context.Context, opts ...msb.DestroyOption) error
 }
 
+func detachMicrosandbox(sandbox *msb.Sandbox) {
+	_ = sandbox.Detach(context.Background())
+	_ = sandbox.Close()
+}
+
+// stopAndDestroySandbox flushes disk-backed volumes before force-destroying the sandbox.
 func stopAndDestroySandbox(sandbox stoppableSandbox) error {
 	_ = sandbox.Stop(context.Background())
 	time.Sleep(500 * time.Millisecond)

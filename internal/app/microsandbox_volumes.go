@@ -26,10 +26,14 @@ func listMicrosandboxVolumes(ctx context.Context) error {
 	}
 	fmt.Printf("%-32s\t%s\t%s\t%s\n", "NAME", "KIND", "SIZE", "SANDBOXES")
 	for _, volume := range volumes {
+		info, err := volume.Info(ctx)
+		if err != nil {
+			return fmt.Errorf("inspect Microsandbox volume %q: %w", volume.Name(), err)
+		}
 		size := "-"
-		if capacity := volume.CapacityBytes(); capacity != nil {
+		if capacity := info.CapacityBytes; capacity != nil {
 			size = formatVolumeBytes(*capacity)
-		} else if quota := volume.QuotaMiB(); quota != nil {
+		} else if quota := info.QuotaMiB; quota != nil {
 			size = fmt.Sprintf("%dMiB", *quota)
 		}
 		fmt.Printf(
@@ -70,7 +74,7 @@ func destroyMicrosandboxVolume(ctx context.Context, name string) error {
 	if err != nil {
 		return fmt.Errorf("find Microsandbox volume %q: %w", name, err)
 	}
-	if err := volume.Remove(ctx); err != nil {
+	if err := volume.Destroy(ctx); err != nil {
 		return fmt.Errorf("remove Microsandbox volume %q: %w", name, err)
 	}
 	fmt.Printf("Removed Microsandbox volume: %s\n", name)

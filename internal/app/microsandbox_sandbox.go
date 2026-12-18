@@ -4,7 +4,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -18,29 +17,34 @@ func listMicrosandboxes(ctx context.Context) error {
 		return err
 	}
 
+	defer closeMicrosandboxes(sandboxes)
 	fmt.Println("NAME\tSTATUS\tBACKEND\tVOLUMES")
 	for _, sandbox := range sandboxes {
-		volumes, err := sandboxVolumeNames(sandbox)
+		status, err := sandbox.Status(ctx)
+		if err != nil {
+			return fmt.Errorf("read Microsandbox %q status: %w", sandbox.Name(), err)
+		}
+		volumes, err := sandboxVolumeNames(ctx, sandbox)
 		if err != nil {
 			return err
 		}
 		fmt.Printf(
 			"%s\t%s\t%s\t%s\n",
 			sandbox.Name(),
-			sandbox.Status(),
-			sandbox.BackendKind(),
+			status,
+			sandbox.ContextKind(),
 			strings.Join(volumes, ","),
 		)
 	}
 	return nil
 }
 
-func listMicrosandboxSandboxHandles(ctx context.Context) ([]*msb.SandboxHandle, error) {
+func listMicrosandboxSandboxHandles(ctx context.Context) ([]*msb.Sandbox, error) {
 	if _, err := msb.EnsureRuntime(ctx, msb.RuntimeConfig{}, msb.InstallOptions{}); err != nil {
 		return nil, fmt.Errorf("install Microsandbox runtime: %w", err)
 	}
 
-	var sandboxes []*msb.SandboxHandle
+	var sandboxes []*msb.Sandbox
 	var cursor string
 	for {
 		options := []msb.SandboxListOption{}
@@ -49,6 +53,7 @@ func listMicrosandboxSandboxHandles(ctx context.Context) ([]*msb.SandboxHandle, 
 		}
 		page, err := msb.ListSandboxesWith(ctx, options...)
 		if err != nil {
+			closeMicrosandboxes(sandboxes)
 			return nil, fmt.Errorf("list Microsandboxes: %w", err)
 		}
 		sandboxes = append(sandboxes, page.Sandboxes...)
@@ -59,24 +64,31 @@ func listMicrosandboxSandboxHandles(ctx context.Context) ([]*msb.SandboxHandle, 
 	}
 }
 
-func sandboxVolumeNames(sandbox *msb.SandboxHandle) ([]string, error) {
-	var manifest struct {
-		Mounts []struct {
-			Type string `json:"type"`
-			Name string `json:"name"`
-		} `json:"mounts"`
+func closeMicrosandboxes(sandboxes []*msb.Sandbox) {
+	for _, sandbox := range sandboxes {
+		_ = sandbox.Close()
 	}
-	if err := json.Unmarshal([]byte(sandbox.ConfigJSON()), &manifest); err != nil {
+}
+
+func sandboxVolumeNames(ctx context.Context, sandbox *msb.Sandbox) ([]string, error) {
+	config, err := sandbox.Config(ctx)
+	if err != nil {
 		return nil, fmt.Errorf("read Microsandbox %q configuration: %w", sandbox.Name(), err)
 	}
-	volumes := make([]string, 0, len(manifest.Mounts))
-	for _, mount := range manifest.Mounts {
-		if strings.EqualFold(mount.Type, "named") && mount.Name != "" {
-			volumes = append(volumes, mount.Name)
+	return namedVolumeNames(config.Spec.Mounts), nil
+}
+
+func namedVolumeNames(mounts []map[string]any) []string {
+	volumes := make([]string, 0, len(mounts))
+	for _, mount := range mounts {
+		kind, _ := mount["type"].(string)
+		name, _ := mount["name"].(string)
+		if strings.EqualFold(kind, "named") && name != "" {
+			volumes = append(volumes, name)
 		}
 	}
 	sort.Strings(volumes)
-	return volumes, nil
+	return volumes
 }
 
 func microsandboxVolumeUsers(ctx context.Context) (map[string][]string, error) {
@@ -84,9 +96,10 @@ func microsandboxVolumeUsers(ctx context.Context) (map[string][]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer closeMicrosandboxes(sandboxes)
 	users := make(map[string][]string)
 	for _, sandbox := range sandboxes {
-		volumes, err := sandboxVolumeNames(sandbox)
+		volumes, err := sandboxVolumeNames(ctx, sandbox)
 		if err != nil {
 			return nil, err
 		}

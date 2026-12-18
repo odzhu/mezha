@@ -13,7 +13,7 @@ func startMicrosandbox(ctx context.Context, name string) error {
 	if _, err := msb.EnsureRuntime(ctx, msb.RuntimeConfig{}, msb.InstallOptions{}); err != nil {
 		return fmt.Errorf("install Microsandbox runtime: %w", err)
 	}
-	handle, err := msb.GetSandbox(ctx, name)
+	sandbox, err := msb.StartSandboxDetached(ctx, name)
 	if msb.IsKind(err, msb.ErrSandboxNotFound) {
 		return fmt.Errorf(
 			"microsandbox %q does not exist; create it with mezha sandbox create",
@@ -21,12 +21,9 @@ func startMicrosandbox(ctx context.Context, name string) error {
 		)
 	}
 	if err != nil {
-		return fmt.Errorf("find Microsandbox %q: %w", name, err)
-	}
-	sandbox, err := handle.StartDetached(ctx)
-	if err != nil {
 		return fmt.Errorf("start Microsandbox %q: %w", name, err)
 	}
+	defer func() { _ = sandbox.Close() }()
 	if err := sandbox.Detach(context.Background()); err != nil {
 		return fmt.Errorf("detach from Microsandbox %q: %w", name, err)
 	}
@@ -45,6 +42,7 @@ func stopMicrosandbox(ctx context.Context, name string) error {
 	if err != nil {
 		return fmt.Errorf("find Microsandbox %q: %w", name, err)
 	}
+	defer func() { _ = handle.Close() }()
 	if err := handle.Stop(ctx); err != nil {
 		return fmt.Errorf("stop Microsandbox %q: %w", name, err)
 	}
